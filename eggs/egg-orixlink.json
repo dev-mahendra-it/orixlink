@@ -1,0 +1,124 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-28T23:40:00+05:30",
+    "name": "OrixLink (OrixNode Audio Engine)",
+    "author": "OrixNode (dev-mahendra-it)",
+    "description": "Custom OrixNode audio server (OrixLink.jar) with pre-configured YouTube plugin, self-hosted OrixCipher integration, dynamic JVM heap sizing (-XX:MaxRAMPercentage=75.0), and config preservation.",
+    "features": null,
+    "docker_images": {
+        "Java 21 (Recommended)": "ghcr.io/pterodactyl/yolks:java_21",
+        "Java 25": "ghcr.io/pterodactyl/yolks:java_25",
+        "Java 17": "ghcr.io/pterodactyl/yolks:java_17"
+    },
+    "file_denylist": [],
+    "startup": "java -XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -jar OrixLink.jar",
+    "config": {
+        "files": "{\n    \"application.yml\": {\n        \"parser\": \"yml\",\n        \"find\": {\n            \"server.address\": \"0.0.0.0\",\n            \"server.port\": \"{{server.build.default.port}}\",\n            \"lavalink.server.password\": \"{{env.ORIXLINK_PASSWORD}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"is ready to accept connections.\"\n}",
+        "logs": "{}",
+        "stop": "^^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nset -euo pipefail\n\nif ! command -v curl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then\n    apt-get update\n    apt-get install -y curl jq ca-certificates\nfi\n\nmkdir -p /mnt/server/plugins\ncd /mnt/server\n\nGITHUB_PACKAGE=\"${GITHUB_PACKAGE:-dev-mahendra-it/orixlink}\"\nMATCH=\"${MATCH:-OrixLink.jar}\"\nVERSION=\"${VERSION:-latest}\"\nORIXLINK_PASSWORD=\"${ORIXLINK_PASSWORD:-youshallnotpass}\"\nYT_PLUGIN_VERSION=\"${YT_PLUGIN_VERSION:-latest}\"\nYT_PLUGIN_SNAPSHOT=\"${YT_PLUGIN_SNAPSHOT:-true}\"\nREMOTE_CIPHER_URL=\"${REMOTE_CIPHER_URL:-http://77.67.1.60:2020}\"\nREMOTE_CIPHER_PASSWORD=\"${REMOTE_CIPHER_PASSWORD:-}\"\nOVERWRITE_CONFIG=\"${OVERWRITE_CONFIG:-0}\"\nSERVER_PORT=\"${SERVER_PORT:-2333}\"\n\nCURL_AUTH_ARGS=()\nif [ -n \"${GITHUB_USER:-}\" ] && [ -n \"${GITHUB_OAUTH_TOKEN:-}\" ]; then\n    echo \"Using authenticated GitHub API requests\"\n    CURL_AUTH_ARGS=(-u \"${GITHUB_USER}:${GITHUB_OAUTH_TOKEN}\")\nfi\n\necho \"Fetching OrixLink release metadata from ${GITHUB_PACKAGE} (requested: ${VERSION})...\"\nif [ -z \"${VERSION}\" ] || [ \"${VERSION}\" = \"latest\" ]; then\n    RELEASE_JSON=$(curl -fsSL \"${CURL_AUTH_ARGS[@]}\" \"https://api.github.com/repos/${GITHUB_PACKAGE}/releases/latest\")\nelse\n    RELEASE_JSON=$(curl -fsSL \"${CURL_AUTH_ARGS[@]}\" \"https://api.github.com/repos/${GITHUB_PACKAGE}/releases/tags/${VERSION}\")\nfi\n\nDOWNLOAD_URL=$(printf '%s' \"${RELEASE_JSON}\" | jq -r --arg MATCH \"${MATCH}\" '.assets[] | select(.name == $MATCH) | .browser_download_url' | head -n 1)\n\nif [ -z \"${DOWNLOAD_URL}\" ] || [ \"${DOWNLOAD_URL}\" = \"null\" ]; then\n    echo \"ERROR: Could not find asset '${MATCH}' in release '${VERSION}' of ${GITHUB_PACKAGE}.\"\n    exit 1\nfi\n\necho \"Downloading OrixLink.jar from: ${DOWNLOAD_URL}\"\ncurl -fSL -o OrixLink.jar.tmp \"${DOWNLOAD_URL}\"\nif [ ! -s OrixLink.jar.tmp ]; then\n    echo \"ERROR: Downloaded OrixLink.jar is empty.\"\n    rm -f OrixLink.jar.tmp\n    exit 1\nfi\nmv -f OrixLink.jar.tmp OrixLink.jar\n\nSNAPSHOT_BOOL=\"${YT_PLUGIN_SNAPSHOT}\"\nRESOLVED_YT_VER=\"${YT_PLUGIN_VERSION}\"\n\nif [ \"${RESOLVED_YT_VER}\" = \"latest\" ]; then\n    if [ \"${SNAPSHOT_BOOL}\" = \"true\" ]; then\n        META_XML=$(curl -fsSL \"https://maven.lavalink.dev/snapshots/dev/lavalink/youtube/youtube-plugin/maven-metadata.xml\" || true)\n        RESOLVED_YT_VER=$(printf '%s' \"${META_XML}\" | sed -n 's:.*<latest>\\(.*\\)</latest>.*:\\1:p' | head -n 1)\n        if [ -z \"${RESOLVED_YT_VER}\" ]; then\n            RESOLVED_YT_VER=\"cf4e0c0d55f63549405160682380c68430d499d8\"\n        fi\n    else\n        META_XML=$(curl -fsSL \"https://maven.lavalink.dev/releases/dev/lavalink/youtube/youtube-plugin/maven-metadata.xml\" || true)\n        RESOLVED_YT_VER=$(printf '%s' \"${META_XML}\" | sed -n 's:.*<release>\\(.*\\)</release>.*:\\1:p' | head -n 1)\n        if [ -z \"${RESOLVED_YT_VER}\" ]; then\n            RESOLVED_YT_VER=\"1.18.2\"\n        fi\n    fi\nelif [[ \"${RESOLVED_YT_VER}\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then\n    SNAPSHOT_BOOL=\"false\"\nfi\n\necho \"Configured youtube-plugin: ${RESOLVED_YT_VER} (snapshot=${SNAPSHOT_BOOL})\"\n\nif [ ! -f application.yml ] || [ \"${OVERWRITE_CONFIG}\" = \"1\" ]; then\n    echo \"Generating OrixLink application.yml...\"\n    {\n        cat <<YML_HEAD\nserver:\n  port: ${SERVER_PORT}\n  address: 0.0.0.0\n  http2:\n    enabled: false\n\nplugins:\n  youtube:\n    enabled: true\n    allowSearch: true\n    allowDirectVideoIds: true\n    allowDirectPlaylistIds: true\nYML_HEAD\n        if [ -n \"${REMOTE_CIPHER_URL}\" ]; then\n            cat <<YML_CIPHER\n    remoteCipher:\n      url: \"${REMOTE_CIPHER_URL}\"\nYML_CIPHER\n            if [ -n \"${REMOTE_CIPHER_PASSWORD}\" ]; then\n                cat <<YML_CIPHER_PASS\n      password: \"${REMOTE_CIPHER_PASSWORD}\"\nYML_CIPHER_PASS\n            fi\n            cat <<YML_CIPHER_UA\n      userAgent: \"orixlink-node\"\nYML_CIPHER_UA\n        fi\n        cat <<YML_BODY\n    clients:\n      - MUSIC\n      - MWEB\n      - TVHTML5_SIMPLY\n      - WEBEMBEDDED\n      - WEB\n      - ANDROID_VR\n\nlavalink:\n  plugins:\n    - dependency: \"dev.lavalink.youtube:youtube-plugin:${RESOLVED_YT_VER}\"\n      snapshot: ${SNAPSHOT_BOOL}\n  server:\n    password: \"${ORIXLINK_PASSWORD}\"\n    sources:\n      youtube: false\n      bandcamp: true\n      soundcloud: true\n      twitch: true\n      vimeo: true\n      nico: true\n      http: true\n      local: false\n    filters:\n      volume: true\n      equalizer: true\n      karaoke: true\n      timescale: true\n      tremolo: true\n      vibrato: true\n      distortion: true\n      rotation: true\n      channelMix: true\n      lowPass: true\n    nonAllocatingFrameBuffer: false\n    bufferDurationMs: 400\n    frameBufferDurationMs: 5000\n    opusEncodingQuality: 10\n    resamplingQuality: MEDIUM\n    trackStuckThresholdMs: 10000\n    useSeekGhosting: true\n    youtubePlaylistLoadLimit: 6\n    playerUpdateInterval: 5\n    youtubeSearchEnabled: true\n    soundcloudSearchEnabled: true\n    soundcloudFilterOutPreviewTracks: false\n    gc-warnings: true\n    timeouts:\n      connectTimeoutMs: 5000\n      connectionRequestTimeoutMs: 5000\n      socketTimeoutMs: 8000\n\nmetrics:\n  prometheus:\n    enabled: false\n    endpoint: /metrics\n\nsentry:\n  dsn: \"\"\n  environment: \"\"\n\nlogging:\n  file:\n    path: ./logs/\n  level:\n    root: INFO\n    lavalink: INFO\n  request:\n    enabled: true\n    includeClientInfo: true\n    includeHeaders: false\n    includeQueryString: true\n    includePayload: true\n    maxPayloadLength: 10000\n    beforeRequest: false\n  logback:\n    rollingpolicy:\n      max-file-size: 1GB\n      max-history: 30\nYML_BODY\n    } > application.yml\nelse\n    echo \"Existing application.yml found and OVERWRITE_CONFIG=0; keeping user config.\"\nfi\n\necho \"-------------------------------------------------------\"\necho \"OrixLink installation completed successfully!\"\necho \"-------------------------------------------------------\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "OrixLink Version",
+            "description": "Release tag from dev-mahendra-it/orixlink (latest or e.g. 4.3.0-orix.1).",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:32",
+            "field_type": "text"
+        },
+        {
+            "name": "Server Password",
+            "description": "Authorization password used by Discord music bots to connect to this OrixLink node.",
+            "env_variable": "ORIXLINK_PASSWORD",
+            "default_value": "youshallnotpass",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "OrixCipher URL",
+            "description": "Your self-hosted OrixCipher server URL for YouTube signature deciphering.",
+            "env_variable": "REMOTE_CIPHER_URL",
+            "default_value": "http://77.67.1.60:2020",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:256",
+            "field_type": "text"
+        },
+        {
+            "name": "OrixCipher Password",
+            "description": "Optional API_TOKEN if your OrixCipher instance requires authorization.",
+            "env_variable": "REMOTE_CIPHER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "YouTube Plugin Version",
+            "description": "Version of dev.lavalink.youtube:youtube-plugin (latest or specific tag/hash).",
+            "env_variable": "YT_PLUGIN_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "YouTube Plugin Snapshot",
+            "description": "Set to true to use the snapshot repository (recommended), or false for release builds.",
+            "env_variable": "YT_PLUGIN_SNAPSHOT",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Overwrite application.yml",
+            "description": "Set to 1 to regenerate application.yml on reinstall, or 0 to preserve existing user configuration.",
+            "env_variable": "OVERWRITE_CONFIG",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "GitHub Package",
+            "description": "GitHub repository providing OrixLink releases.",
+            "env_variable": "GITHUB_PACKAGE",
+            "default_value": "dev-mahendra-it/orixlink",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Jar Match Name",
+            "description": "Exact release asset filename to download.",
+            "env_variable": "MATCH",
+            "default_value": "OrixLink.jar",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "required|string",
+            "field_type": "text"
+        }
+    ]
+}

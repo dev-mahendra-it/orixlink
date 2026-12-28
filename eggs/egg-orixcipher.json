@@ -1,0 +1,74 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-28T23:35:00+05:30",
+    "name": "OrixCipher (YouTube Cipher Server)",
+    "author": "dev-mahendra-it",
+    "description": "Self-hosted YouTube signature & n-parameter cipher server built in pure Node.js for OrixLink / Lavalink v4.",
+    "features": null,
+    "docker_images": {
+        "Node.js 25 (Recommended)": "ghcr.io/ptero-eggs/yolks:nodejs_25",
+        "Node.js 22": "ghcr.io/ptero-eggs/yolks:nodejs_22",
+        "Node.js 20": "ghcr.io/ptero-eggs/yolks:nodejs_20"
+    },
+    "file_denylist": [],
+    "startup": "if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == \"1\" ]]; then git pull; fi; node /home/container/index.js",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"OrixCipher listening on\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nset -euo pipefail\n\nif ! command -v git >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then\n    apt-get update\n    apt-get install -y git curl ca-certificates\nfi\n\nmkdir -p /mnt/server\ncd /mnt/server\n\nif [ -d .git ]; then\n    echo \"Updating existing OrixCipher repository...\"\n    git fetch --all\n    git reset --hard \"origin/${BRANCH:-main}\"\nelse\n    echo \"Cloning OrixCipher from ${GIT_REPO}...\"\n    git clone --depth 1 --branch \"${BRANCH:-main}\" \"${GIT_REPO}\" .\nfi\n\necho \"OrixCipher installation complete!\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Git Repository",
+            "description": "OrixCipher repository URL.",
+            "env_variable": "GIT_REPO",
+            "default_value": "https://github.com/dev-mahendra-it/orix-cipher.git",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Branch",
+            "description": "Git branch to deploy.",
+            "env_variable": "BRANCH",
+            "default_value": "main",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto Update",
+            "description": "Set to 1 to pull latest updates on server start.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "API Token",
+            "description": "Optional secret token required in Authorization header (leave empty to allow open node access).",
+            "env_variable": "API_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128",
+            "field_type": "text"
+        }
+    ]
+}

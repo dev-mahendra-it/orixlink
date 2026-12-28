@@ -1,0 +1,45 @@
+name: Build and Release OrixLink
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ '4.*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build OrixLink.jar and Run Server Tests
+        run: ./gradlew :LavalinkServer:bootJar :LavalinkServer:test
+
+      - name: Upload OrixLink.jar Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrixLink.jar
+          path: LavalinkServer/build/libs/OrixLink.jar
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LavalinkServer/build/libs/OrixLink.jar
+          name: OrixLink ${{ github.ref_name }}
+          generate_release_notes: true
