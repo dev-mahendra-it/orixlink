@@ -23,6 +23,7 @@
 package lavalink.server
 
 import com.sedmelluq.discord.lavaplayer.tools.PlayerLibrary
+import lavalink.server.bootstrap.OrixCipherBootstrap
 import lavalink.server.bootstrap.PluginManager
 import lavalink.server.info.AppInfo
 import lavalink.server.info.GitRepoState
@@ -117,6 +118,7 @@ object Launcher {
             return
         }
 
+        OrixCipherBootstrap.ensureAndStartIfNeeded()
         val parent = launchPluginBootstrap(args)
         launchMain(parent, args)
     }
