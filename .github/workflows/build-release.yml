@@ -28,7 +28,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build OrixLink.jar and Run Server Tests
-        run: ./gradlew :LavalinkServer:bootJar :LavalinkServer:test
+        run: ./gradlew :Lavalink-Server:bootJar :Lavalink-Server:test
 
       - name: Upload OrixLink.jar Artifact
         uses: actions/upload-artifact@v4
