@@ -106,7 +106,7 @@ object Launcher {
                 + " | | | | '__| \\ \\/ / |   | | '_ \\| |/ /\n"
                 + " | |_| | |  | |>  <| |___| | | | |   < \n"
                 + "  \\___/|_|  |_/_/\\_\\_____|_|_| |_|_|\\_\\\n"
-                + "${red}  === OrixNode Official Audio Engine ===${defaultC}")
+                + "${red}  === OrixNode Official Audio Engine | Mahendra ===${defaultC}")
     }
 
     @JvmStatic

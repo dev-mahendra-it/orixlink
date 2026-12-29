@@ -20,10 +20,27 @@ plugins:
       - WEBEMBEDDED
       - WEB
       - ANDROID_VR
+  lavasrc:
+    providers:
+      - "ytsearch:\"%ISRC%\""
+      - "ytsearch:%QUERY%"
+      - "ytmsearch:%QUERY%"
+    sources:
+      spotify: true
+    spotify:
+      # Optional: if empty, LavaSrc falls back to Spotify anonymous Partner API
+      clientId: ""
+      clientSecret: ""
+      countryCode: "US"
+      playlistLoadLimit: 6
+      albumLoadLimit: 6
+      preferPartnerApi: true
 
 lavalink:
   plugins:
     - dependency: "dev.lavalink.youtube:youtube-plugin:cf4e0c0d55f63549405160682380c68430d499d8"
+      snapshot: true
+    - dependency: "com.github.topi314.lavasrc:lavasrc-plugin:43a6bb5"
       snapshot: true
   server:
     password: "youshallnotpass"

@@ -4,9 +4,9 @@
         "version": "PTDL_v2",
         "update_url": null
     },
-    "exported_at": "2026-12-28T23:35:00+05:30",
+    "exported_at": "2026-12-29T06:45:00+05:30",
     "name": "OrixCipher (YouTube Cipher Server)",
-    "author": "dev-mahendra-it",
+    "author": "Mahendra (OrixNode)",
     "description": "Self-hosted YouTube signature & n-parameter cipher server built in pure Node.js for OrixLink / Lavalink v4.",
     "features": null,
     "docker_images": {
