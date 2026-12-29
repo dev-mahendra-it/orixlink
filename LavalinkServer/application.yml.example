@@ -35,6 +35,7 @@ plugins:
       playlistLoadLimit: 6
       albumLoadLimit: 6
       preferPartnerApi: true
+      customTokenEndpoint: "http://127.0.0.1:8001/spotify/token"
 
 lavalink:
   plugins:

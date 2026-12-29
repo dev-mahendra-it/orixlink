@@ -16,6 +16,7 @@ object OrixCipherBootstrap {
     private val log = LoggerFactory.getLogger(OrixCipherBootstrap::class.java)
     private const val NODE_VERSION = "v22.24.0"
     private const val CIPHER_TARBALL = "https://github.com/dev-mahendra-it/orix-cipher/archive/refs/heads/main.tar.gz"
+    private const val CIPHER_BUNDLE_VERSION = "2"
 
     @Volatile
     private var cipherProcess: Process? = null
@@ -118,7 +119,8 @@ object OrixCipherBootstrap {
     private fun ensureCipherSource(orixDir: File): File {
         val cipherDir = File(orixDir, "orix-cipher")
         val entry = File(cipherDir, "index.js")
-        if (entry.isFile) {
+        val versionFile = File(cipherDir, ".bundle-version")
+        if (entry.isFile && versionFile.isFile && versionFile.readText().trim() == CIPHER_BUNDLE_VERSION) {
             return entry
         }
 
@@ -142,6 +144,7 @@ object OrixCipherBootstrap {
 
         extractDir.deleteRecursively()
         archive.delete()
+        versionFile.writeText(CIPHER_BUNDLE_VERSION)
         return entry
     }
 
